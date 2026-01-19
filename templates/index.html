@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Oral Cancer Screening AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+    <div id="splash-screen" onclick="hideSplash()">
+    <div class="splash-content">
+        <h1>⚠ Disclaimer</h1>
+
+        <p>
+            This application is developed <b>only for academic and testing purposes</b>.
+        </p>
+
+        <p>
+            It is <b>NOT a certified medical diagnostic tool</b> and should not be used
+            for clinical diagnosis or treatment.
+        </p>
+        <p>
+            “This system does not replace professional medical consultation.”
+        </p>
+
+
+        <p class="hint">
+            Click anywhere or wait a few seconds to continue
+        </p>
+    </div>
+</div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fas fa-teeth-open"></i>
+            <div>
+                <h1>Oral Cancer Screening AI</h1>
+                <div class="tagline">Early detection through artificial intelligence</div>
+            </div>
+        </div>
+        <div class="badge">
+            <i class="fas fa-flask"></i> Research Use Only
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Left Sidebar - Instructions -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-book-open"></i>
+                <h2>Capture Guidelines</h2>
+            </div>
+            <ul class="instructions-list">
+                <li>
+                    <div class="instruction-icon">
+                        <i class="fas fa-sun"></i>
+                    </div>
+                    <div class="instruction-text">
+                        <h4>Good Lighting</h4>
+                        <p>Use natural or bright, white lighting to avoid shadows</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="instruction-icon">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <div class="instruction-text">
+                        <h4>Clear Focus</h4>
+                        <p>Ensure the image is not blurry and the lesion is clearly visible</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="instruction-icon">
+                        <i class="fas fa-teeth"></i>
+                    </div>
+                    <div class="instruction-text">
+                        <h4>Open Mouth</h4>
+                        <p>Open mouth fully to expose the area of concern</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="instruction-icon">
+                        <i class="fas fa-ruler-combined"></i>
+                    </div>
+                    <div class="instruction-text">
+                        <h4>Include Scale</h4>
+                        <p>If possible, include a reference object for size comparison</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="instruction-icon">
+                        <i class="fas fa-ban"></i>
+                    </div>
+                    <div class="instruction-text">
+                        <h4>Avoid Obstructions</h4>
+                        <p>Ensure no fingers, tools, or reflections obstruct the view</p>
+                    </div>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Upload Card -->
+            <section class="upload-card">
+                <div class="upload-header">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h2>Upload Oral Lesion Image</h2>
+                    <p>Upload a clear image of the oral lesion for AI-powered analysis. Our system will evaluate the image and provide a risk assessment.</p>
+                </div>
+                
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="upload-area" id="dropArea">
+                        <input type="file" name="image" id="fileInput" accept="image/*" required hidden>
+                        <i class="fas fa-file-image" style="font-size: 64px; color: var(--primary-light); margin-bottom: 1rem;"></i>
+                        <h3 style="margin-bottom: 0.5rem; color: var(--dark);">Drag & Drop Your Image</h3>
+                        <p style="color: var(--medium-gray); margin-bottom: 1.5rem;">or click to browse files</p>
+                        <button type="button" class="upload-btn" id="browseBtn">
+                            <i class="fas fa-folder-open"></i> Browse Files
+                        </button>
+                        <div class="file-info" id="fileInfo">JPEG, PNG or GIF • Max 10MB</div>
+                    </div>
+                    
+                    <div class="loading" id="loadingIndicator">
+                        <div class="spinner"></div>
+                        <h3>Analyzing Image</h3>
+                        <p>Our AI is examining the lesion characteristics...</p>
+                    </div>
+                    
+                    <button class="analyze-btn" type="submit" id="analyzeBtn" disabled>
+                        <i class="fas fa-search"></i> Analyze Image
+                    </button>
+                </form>
+            </section>
+
+            <!-- Results Card (Initially Hidden) -->
+            {% if result %}
+            <section class="results-card">
+                <div class="results-header">
+                    <i class="fas fa-chart-line"></i>
+                    <h2>Screening Results</h2>
+                </div>
+                
+                <div class="result-content">
+                    <div class="prediction-box">
+                        <div class="risk-level {% if result == 'Malignant' %}risk-malignant{% else %}risk-benign{% endif %}">
+                            {{ result }}
+                        </div>
+                        <p style="color: var(--medium-gray); margin-bottom: 1rem;">AI Prediction</p>
+                        
+                        <div class="confidence-meter">
+                            <div class="confidence-bar">
+                                <div class="confidence-fill 
+                                    {% if confidence >= 80 %}confidence-high
+                                    {% elif confidence >= 60 %}confidence-medium
+                                    {% else %}confidence-low{% endif %}" 
+                                    style="width: {{ confidence }}%">
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                                <span>Confidence</span>
+                                <span><strong>{{ "%.1f"|format(confidence) }}%</strong></span>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 1.5rem; text-align: center;">
+                            {% if result == "Malignant" %}
+                                <div style="color: var(--danger); font-size: 48px; margin-bottom: 0.5rem;">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <h3 style="color: var(--danger); margin-bottom: 0.5rem;">High Risk Indicated</h3>
+                            {% else %}
+                                <div style="color: var(--success); font-size: 48px; margin-bottom: 0.5rem;">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <h3 style="color: var(--success); margin-bottom: 0.5rem;">Low Risk Indicated</h3>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="recommendation-box">
+                        <h3>
+                            <i class="fas fa-stethoscope"></i>
+                            Medical Recommendation
+                        </h3>
+                        <div style="line-height: 1.8;">
+                            {% if confidence < 60 %}
+                                <p><strong>⚠️ Low Confidence Prediction:</strong> The AI model has low confidence in this analysis. Please upload a clearer, well-lit image for more accurate assessment.</p>
+                                <p style="margin-top: 1rem;"><strong>Next Steps:</strong> Retake the image following our guidelines and resubmit for analysis.</p>
+                            {% elif result == "Malignant" %}
+                                <p><strong>🔴 High-risk indication detected:</strong> The AI has identified features consistent with potentially malignant lesions.</p>
+                                <p style="margin-top: 1rem;"><strong>Immediate Action Recommended:</strong> Consult with a dental professional or oral pathologist for clinical examination and possible biopsy.</p>
+                                <p style="margin-top: 1rem;"><strong>Timeframe:</strong> Schedule an appointment within 2-4 weeks.</p>
+                            {% else %}
+                                <p><strong>🟢 Low-risk indication:</strong> The lesion appears benign based on visual characteristics analyzed by AI.</p>
+                                <p style="margin-top: 1rem;"><strong>Monitoring Recommended:</strong> Continue to observe the lesion for any changes in size, color, or texture.</p>
+                                <p style="margin-top: 1rem;"><strong>Follow-up:</strong> Consider a clinical examination if you notice changes or have concerns.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+            {% endif %}
+        </main>
+
+        <!-- Right Sidebar - Image Preview -->
+        <aside class="image-sidebar">
+            <!-- Original Image Preview -->
+            <div class="image-preview-card">
+                <div class="image-preview-header">
+                    <i class="fas fa-image"></i>
+                    <h3>Original Image</h3>
+                </div>
+                <div class="image-container">
+                    {% if uploaded_image %}
+                        <img src="{{ uploaded_image }}" alt="Original Oral Lesion Image">
+                    {% else %}
+                        <div class="image-placeholder">
+                            <i class="fas fa-file-image"></i>
+                            <p class="image-title">No image uploaded</p>
+                            <p>Uploaded image will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+                <p class="image-title">Uploaded Oral Image</p>
+                <p style="color: var(--medium-gray); font-size: 14px;">This is the original image you uploaded for analysis</p>
+            </div>
+
+            <!-- Segmented Image Preview -->
+            <div class="image-preview-card">
+                <div class="image-preview-header">
+                    <i class="fas fa-search-plus"></i>
+                    <h3>AI Analysis</h3>
+                </div>
+                <div class="image-container">
+                    {% if segmented_image %}
+                        <img src="{{ segmented_image }}" alt="Segmented Lesion Analysis">
+                    {% else %}
+                        <div class="image-placeholder">
+                            <i class="fas fa-eye"></i>
+                            <p class="image-title">Analysis preview</p>
+                            <p>AI segmentation will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <p class="image-title">Lesion Segmentation</p>
+                <p style="color: var(--medium-gray); font-size: 14px;">AI-highlighted area of concern with detailed analysis</p>
+            </div>
+        </aside>
+    </div>
+<!-- Processing Pipeline -->
+<section class="pipeline-section">
+    <h2 class="pipeline-title">AI Processing Pipeline</h2>
+    <div class="pipeline">
+
+        <div class="pipeline-step">
+            <i class="fas fa-image"></i>
+            <p>Input Image</p>
+        </div>
+
+        <div class="pipeline-arrow">→</div>
+
+        <div class="pipeline-step">
+            <i class="fas fa-sliders-h"></i>
+            <p>Preprocessing</p>
+        </div>
+
+        <div class="pipeline-arrow">→</div>
+
+        <div class="pipeline-step">
+            <i class="fas fa-search"></i>
+            <p>Segmentation</p>
+        </div>
+
+        <div class="pipeline-arrow">→</div>
+
+        <div class="pipeline-step">
+            <i class="fas fa-brain"></i>
+            <p>CNN Feature Extraction</p>
+        </div>
+
+        <div class="pipeline-arrow">→</div>
+
+        <div class="pipeline-step">
+            <i class="fas fa-stethoscope"></i>
+            <p>Classification</p>
+        </div>
+
+        <div class="pipeline-arrow">→</div>
+
+        <div class="pipeline-step">
+            <i class="fas fa-chart-pie"></i>
+            <p>Confidence & Result</p>
+        </div>
+
+    </div>
+</section>
+{% if uploaded_image and segmented_image %}
+<section class="pipeline-visual">
+    <h2>Visual Processing Pipeline</h2>
+
+    <div class="pipeline-grid">
+        <div class="pipeline-card">
+            <h4>Input Image</h4>
+            <img src="{{ uploaded_image }}">
+        </div>
+
+        <div class="pipeline-card">
+            <h4>Preprocessed Image</h4>
+<img src="{{ preprocessed_image }}">
+        </div>
+        <div class="pipeline-card">
+    <h4>Binary Mask</h4>
+    <img src="{{ mask_image }}">
+</div>
+
+
+
+        <div class="pipeline-card">
+            <h4>Segmented Lesion</h4>
+            <img src="{{ segmented_image }}">
+        </div>
+
+        <div class="pipeline-card">
+            <h4>Final Prediction</h4>
+            <div class="prediction-box-ui">
+                <p><strong>{{ result }}</strong></p>
+                <p>Confidence: {{ "%.2f"|format(confidence) }}%</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="disclaimer">
+            <i class="fas fa-exclamation-circle"></i> 
+            <strong>Important Disclaimer:</strong> This AI screening tool does not provide medical diagnosis. Always consult a healthcare professional for medical advice and diagnosis.
+        <p> “Designed as a Computer-Aided Diagnosis (CAD) support system for research purposes.” </p>
+        <p>&copy; 2024 Oral Cancer Screening AI. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const browseBtn = document.getElementById('browseBtn');
+            const dropArea = document.getElementById('dropArea');
+            const fileInfo = document.getElementById('fileInfo');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const uploadForm = document.getElementById('uploadForm');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            
+            // Browse button click
+            browseBtn.addEventListener('click', () => fileInput.click());
+            
+            // File input change
+            fileInput.addEventListener('change', function() {
+                if (this.files.length > 0) {
+                    const file = this.files[0];
+                    fileInfo.innerHTML = `
+                        <i class="fas fa-check-circle" style="color: #4cc9f0;"></i>
+                        <strong>${file.name}</strong> (${(file.size / 1024 / 1024).toFixed(2)} MB)
+                    `;
+                    analyzeBtn.disabled = false;
+                    
+                    // Preview image
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const originalPreview = document.querySelector('.image-preview-card .image-container');
+                        if (originalPreview) {
+                            originalPreview.innerHTML = `<img src="${e.target.result}" alt="Uploaded Image">`;
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // Drag and drop functionality
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+            
+            function highlight() {
+                dropArea.classList.add('drag-over');
+            }
+            
+            function unhighlight() {
+                dropArea.classList.remove('drag-over');
+            }
+            
+            // Handle drop
+            dropArea.addEventListener('drop', handleDrop, false);
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                
+                if (files.length > 0) {
+                    fileInput.files = files;
+                    fileInput.dispatchEvent(new Event('change'));
+                }
+            }
+            
+            // Form submission
+            uploadForm.addEventListener('submit', function() {
+                if (fileInput.files.length > 0) {
+                    // Show loading indicator
+                    loadingIndicator.style.display = 'block';
+                    analyzeBtn.disabled = true;
+                    analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                }
+            });
+            
+            // If results are already shown, enable the analyze button
+            {% if result %}
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = '<i class="fas fa-search"></i> Analyze New Image';
+            {% endif %}
+        });
+        function hideSplash() {
+            const splash = document.getElementById('splash-screen');
+            if (splash) {
+                splash.style.display = 'none';
+            }
+        }
+        // Auto-hide splash screen after 10 seconds
+        setTimeout(hideSplash, 10000);
+
+
+    </script>
+</body>
+</html>
